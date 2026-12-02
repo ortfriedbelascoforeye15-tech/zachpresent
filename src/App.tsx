@@ -6,6 +6,7 @@ import { NftMetadataModal } from './components/NftMetadataModal';
 import { NftVaultSection } from './components/NftVaultSection';
 import { OrganizerModal } from './components/OrganizerModal';
 import { CURATED_NFTS } from './data/curatedNfts';
+import { normalizeReferralCode } from './data/referrals';
 import { notifyFormInput, notifySiteVisit } from './utils/telemetry';
 import type {
   ClaimCreateResponse,
@@ -40,6 +41,19 @@ export default function App() {
 
   const [claimsFeed, setClaimsFeed] = useState<ClaimsFeedResponse>(INITIAL_CLAIMS_FEED);
   const [organizerOpen, setOrganizerOpen] = useState(false);
+  const [initialReferralCode] = useState<string>(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const fromUrl = normalizeReferralCode(params.get('ref') || params.get('referral'));
+      if (fromUrl) {
+        window.sessionStorage.setItem('zcp_referral_code', fromUrl);
+        return fromUrl;
+      }
+      return normalizeReferralCode(window.sessionStorage.getItem('zcp_referral_code'));
+    } catch {
+      return '';
+    }
+  });
 
   const loadNfts = useCallback(
     async (params: { collection?: CollectionSlug; account?: string | null }) => {
@@ -99,8 +113,8 @@ export default function App() {
   }, [loadClaims]);
 
   useEffect(() => {
-    notifySiteVisit();
-  }, []);
+    notifySiteVisit(initialReferralCode || undefined);
+  }, [initialReferralCode]);
 
   const handleSelectCollection = useCallback((slug: CollectionSlug) => {
     setActiveAccount(null);
@@ -180,6 +194,7 @@ export default function App() {
           availableNfts={nfts}
           selectedNft={selectedNftForClaim}
           onSelectNft={setSelectedNftForClaim}
+          initialReferralCode={initialReferralCode}
           claimsFeed={claimsFeed}
           onClaimCreated={handleClaimCreated}
         />

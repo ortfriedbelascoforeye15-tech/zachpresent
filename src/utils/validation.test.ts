@@ -123,12 +123,14 @@ test('sanitizeCsvCell and buildClaimsCsv neutralize spreadsheet formula prefixes
       xHandle: '@zach_x',
       preferredNftId: 'zach-014',
       preferredNftName: 'Cliffside Hearth #014',
+      referralCode: 'ZACH-XMAS01',
       status: 'Reserved',
       createdAt: '2026-12-01T12:00:00.000Z',
     },
   ]);
   assert.match(csv, /"Ticket","ETH Address"/);
   assert.match(csv, /"'@zach_friend"/);
+  assert.match(csv, /"ZACH-XMAS01"/);
 });
 
 test('interleaveCollectionBuckets mixes collections evenly in round-robin order', () => {

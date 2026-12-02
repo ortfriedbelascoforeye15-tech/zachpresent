@@ -1,7 +1,14 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Download, Lock, LogOut, X } from 'lucide-react';
+import { Check, Copy, Download, Lock, LogOut, X } from 'lucide-react';
+import { OFFICIAL_REFERRAL_CODES } from '../data/referrals';
 import type { ClaimStatus, FullClaimRecord } from '../types/giveaway';
 import { buildClaimsCsv } from '../utils/validation';
+
+interface OfficialCodeStat {
+  code: string;
+  label: string;
+  uses: number;
+}
 
 interface OrganizerModalProps {
   open: boolean;
@@ -14,6 +21,10 @@ export function OrganizerModal({ open, onClose, onStatusUpdated }: OrganizerModa
   const [passcode, setPasscode] = useState('');
   const [authToken, setAuthToken] = useState<string | null>(null);
   const [claims, setClaims] = useState<FullClaimRecord[]>([]);
+  const [officialStats, setOfficialStats] = useState<OfficialCodeStat[]>(
+    OFFICIAL_REFERRAL_CODES.map((c) => ({ ...c, uses: 0 }))
+  );
+  const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -43,8 +54,14 @@ export function OrganizerModal({ open, onClose, onStatusUpdated }: OrganizerModa
         setError(errData.error ?? 'Unable to load claims.');
         return;
       }
-      const data = (await res.json()) as { claims: FullClaimRecord[] };
+      const data = (await res.json()) as {
+        claims: FullClaimRecord[];
+        officialCodeStats?: OfficialCodeStat[];
+      };
       setClaims(data.claims);
+      if (Array.isArray(data.officialCodeStats)) {
+        setOfficialStats(data.officialCodeStats);
+      }
     } catch {
       setError('Network error loading organizer list.');
     } finally {
@@ -240,6 +257,7 @@ export function OrganizerModal({ open, onClose, onStatusUpdated }: OrganizerModa
                     <th className="py-2.5 px-3 font-semibold">Telegram</th>
                     <th className="py-2.5 px-3 font-semibold">X</th>
                     <th className="py-2.5 px-3 font-semibold">Present</th>
+                    <th className="py-2.5 px-3 font-semibold">Referral</th>
                     <th className="py-2.5 px-3 font-semibold text-right">Status</th>
                   </tr>
                 </thead>
@@ -255,6 +273,9 @@ export function OrganizerModal({ open, onClose, onStatusUpdated }: OrganizerModa
                       <td className="py-2.5 px-3 text-slate-700">{c.telegram}</td>
                       <td className="py-2.5 px-3 text-slate-700">{c.xHandle}</td>
                       <td className="py-2.5 px-3 text-slate-700">{c.preferredNftName}</td>
+                      <td className="py-2.5 px-3 font-mono-data text-slate-600">
+                        {c.referralCode ?? '—'}
+                      </td>
                       <td className="py-2.5 px-3 text-right">
                         <button
                           type="button"
@@ -272,6 +293,60 @@ export function OrganizerModal({ open, onClose, onStatusUpdated }: OrganizerModa
                   ))}
                 </tbody>
               </table>
+            </div>
+
+            {/* 10 Official Referral Codes */}
+            <div className="mt-6 pt-5 border-t border-slate-200">
+              <h3 className="text-sm font-semibold text-[#132236]">
+                Official Referral Codes (10)
+              </h3>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Share any code or copy its direct referral link — visits and claims using these codes are tagged in Telegram.
+              </p>
+              <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {officialStats.map((entry) => (
+                  <div
+                    key={entry.code}
+                    className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <div className="font-mono-data font-semibold text-[#132236]">
+                        {entry.code}
+                      </div>
+                      <div className="text-[11px] text-slate-500 truncate">
+                        {entry.label} · {entry.uses} {entry.uses === 1 ? 'claim' : 'claims'}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          await navigator.clipboard.writeText(
+                            `${window.location.origin}/?ref=${entry.code}`
+                          );
+                          setCopiedCode(entry.code);
+                          setTimeout(() => setCopiedCode(null), 1800);
+                        } catch {
+                          // Clipboard may be unavailable
+                        }
+                      }}
+                      className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-[11px] font-semibold text-slate-700 hover:bg-slate-100 inline-flex items-center gap-1 shrink-0 cursor-pointer"
+                    >
+                      {copiedCode === entry.code ? (
+                        <>
+                          <Check className="w-3 h-3 text-emerald-600" />
+                          Copied
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3 h-3" />
+                          Copy Link
+                        </>
+                      )}
+                    </button>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         )}

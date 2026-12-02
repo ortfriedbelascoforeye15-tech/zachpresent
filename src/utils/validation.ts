@@ -1,3 +1,7 @@
+import {
+  isValidReferralCodeFormat,
+  normalizeReferralCode,
+} from '../data/referrals';
 import type { ClaimSubmission, FullClaimRecord, NftItem, NftTrait } from '../types/giveaway';
 
 const ETH_ADDRESS_REGEX = /^0x[a-fA-F0-9]{40}$/;
@@ -13,6 +17,7 @@ export interface ClaimValidationResult {
     ethAddress?: string;
     telegram?: string;
     xHandle?: string;
+    referralCode?: string;
   };
   normalized: {
     ethAddress: string;
@@ -20,6 +25,7 @@ export interface ClaimValidationResult {
     xHandle: string;
     preferredNftId: string | null;
     preferredNftName: string;
+    referralCode: string | null;
   };
 }
 
@@ -81,6 +87,12 @@ export function validateClaimInput(input: ClaimSubmission): ClaimValidationResul
       ? input.preferredNftName.trim().slice(0, 120)
       : "Zach's Mystery Present";
 
+  const referralNormalized = normalizeReferralCode(input.referralCode);
+  if (referralNormalized && !isValidReferralCodeFormat(referralNormalized)) {
+    errors.referralCode =
+      'Enter one of Zach’s official codes (e.g. ZACH-XMAS01) or a friend’s ticket code (e.g. ZCP-0001).';
+  }
+
   return {
     valid: Object.keys(errors).length === 0,
     errors,
@@ -90,6 +102,7 @@ export function validateClaimInput(input: ClaimSubmission): ClaimValidationResul
       xHandle: xClean ? `@${xClean}` : '',
       preferredNftId,
       preferredNftName,
+      referralCode: referralNormalized || null,
     },
   };
 }
@@ -246,6 +259,7 @@ export function buildClaimsCsv(claims: FullClaimRecord[]): string {
     'Telegram',
     'X Handle',
     'Selected Present',
+    'Referral Code',
     'Status',
     'Submitted At',
   ];
@@ -256,6 +270,7 @@ export function buildClaimsCsv(claims: FullClaimRecord[]): string {
       c.telegram,
       c.xHandle,
       c.preferredNftName,
+      c.referralCode ?? '',
       c.status,
       c.createdAt,
     ]

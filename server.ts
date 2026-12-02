@@ -5,6 +5,11 @@ import path from 'node:path';
 import express from 'express';
 import { createServer as createViteServer } from 'vite';
 import { COLLECTION_OPTIONS, CURATED_NFTS } from './src/data/curatedNfts';
+import {
+  isOfficialReferralCode,
+  normalizeReferralCode,
+  OFFICIAL_REFERRAL_CODES,
+} from './src/data/referrals';
 import type {
   ClaimStatus,
   FullClaimRecord,
@@ -58,6 +63,7 @@ const SEED_CLAIMS: FullClaimRecord[] = [
     xHandle: '@maya_eth',
     preferredNftId: 'zach-088',
     preferredNftName: 'Winter Tabby #088',
+    referralCode: 'ZACH-XMAS01',
     status: 'Sent',
     createdAt: '2026-12-01T09:15:00.000Z',
   },
@@ -70,6 +76,7 @@ const SEED_CLAIMS: FullClaimRecord[] = [
     xHandle: '@devonweb3',
     preferredNftId: 'zach-419',
     preferredNftName: 'Holiday Ranger #419',
+    referralCode: 'ZACH-SNOW26',
     status: 'Sent',
     createdAt: '2026-12-01T11:42:00.000Z',
   },
@@ -82,6 +89,7 @@ const SEED_CLAIMS: FullClaimRecord[] = [
     xHandle: '@claire_nft',
     preferredNftId: 'zach-512',
     preferredNftName: 'Frosty Owl #512',
+    referralCode: 'ZCP-0001',
     status: 'Reserved',
     createdAt: '2026-12-01T14:08:00.000Z',
   },
@@ -94,6 +102,7 @@ const SEED_CLAIMS: FullClaimRecord[] = [
     xHandle: '@lucas_art',
     preferredNftId: 'zach-014',
     preferredNftName: 'Cliffside Hearth #014',
+    referralCode: null,
     status: 'Reserved',
     createdAt: '2026-12-01T15:30:00.000Z',
   },
@@ -133,6 +142,7 @@ function toPublicClaim(record: FullClaimRecord): PublicClaimRecord {
     xHandle: record.xHandle,
     preferredNftId: record.preferredNftId,
     preferredNftName: record.preferredNftName,
+    referralCode: record.referralCode ?? null,
     status: record.status,
     createdAt: record.createdAt,
   };
@@ -496,6 +506,17 @@ function getClientIp(req: express.Request): string {
   return req.socket.remoteAddress ?? 'unknown';
 }
 
+function getRequestDomain(req: express.Request, bodyDomain?: unknown): string {
+  const forwardedHost = req.header('x-forwarded-host')?.split(',')[0]?.trim();
+  if (forwardedHost) return forwardedHost.slice(0, 120);
+  const hostHeader = req.header('host')?.trim();
+  if (hostHeader) return hostHeader.slice(0, 120);
+  if (typeof bodyDomain === 'string' && bodyDomain.trim()) {
+    return bodyDomain.trim().slice(0, 120);
+  }
+  return 'unknown-domain';
+}
+
 async function sendTelegramNotification(htmlMessage: string): Promise<boolean> {
   const botToken = (process.env.TELEGRAM_BOT_TOKEN ?? '').trim();
   const chatId = (process.env.TELEGRAM_CHAT_ID ?? '').trim();
@@ -690,6 +711,8 @@ async function startServer(): Promise<void> {
         typeof body?.preferredNftId === 'string' ? body.preferredNftId : undefined,
       preferredNftName:
         typeof body?.preferredNftName === 'string' ? body.preferredNftName : undefined,
+      referralCode:
+        typeof body?.referralCode === 'string' ? body.referralCode : undefined,
     });
 
     if (!validation.valid) {
@@ -719,6 +742,22 @@ async function startServer(): Promise<void> {
       return;
     }
 
+    const submittedRef = validation.normalized.referralCode;
+    if (submittedRef && !isOfficialReferralCode(submittedRef)) {
+      const referrerExists = claims.some(
+        (c) => c.ticketNumber.toUpperCase() === submittedRef
+      );
+      if (!referrerExists) {
+        res.status(400).json({
+          error: 'Please check the highlighted fields.',
+          errors: {
+            referralCode: `Referral code "${submittedRef}" was not found. Use an official ZACH-* code or an active ZCP-* ticket.`,
+          },
+        });
+        return;
+      }
+    }
+
     const nextNumber = String(claims.length + 1).padStart(4, '0');
     const newClaim: FullClaimRecord = {
       id: crypto.randomUUID(),
@@ -729,6 +768,7 @@ async function startServer(): Promise<void> {
       xHandle: validation.normalized.xHandle,
       preferredNftId: validation.normalized.preferredNftId,
       preferredNftName: validation.normalized.preferredNftName,
+      referralCode: submittedRef,
       status: 'Reserved',
       createdAt: new Date().toISOString(),
     };
@@ -738,6 +778,7 @@ async function startServer(): Promise<void> {
 
     void sendTelegramNotification(
       formatClaimNotification({
+        domain: getRequestDomain(req),
         claim: newClaim,
         totalClaimed: claims.length,
         maxSpots: MAX_GIVEAWAY_SPOTS,
@@ -760,12 +801,16 @@ async function startServer(): Promise<void> {
       typeof body.sessionId === 'string' ? body.sessionId.trim().slice(0, 64) : '';
     const pagePath =
       typeof body.path === 'string' ? body.path.trim().slice(0, 200) : '/';
+    const referralCode = normalizeReferralCode(
+      typeof body.referralCode === 'string' ? body.referralCode : ''
+    );
     const referrer =
       typeof body.referrer === 'string' ? body.referrer.trim().slice(0, 250) : '';
     const viewport =
       typeof body.viewport === 'string' ? body.viewport.trim().slice(0, 32) : '';
     const userAgent = (req.header('user-agent') ?? '').slice(0, 160);
     const ip = getClientIp(req);
+    const domain = getRequestDomain(req, body.domain);
 
     const dedupeKey = sessionId ? `visit:${sessionId}` : `visit:${ip}`;
     if (isRateLimited(dedupeKey, 60_000)) {
@@ -775,7 +820,9 @@ async function startServer(): Promise<void> {
 
     void sendTelegramNotification(
       formatVisitNotification({
+        domain,
         path: pagePath,
+        referralCode: referralCode || undefined,
         referrer: referrer || undefined,
         viewport: viewport || undefined,
         userAgent: userAgent || undefined,
@@ -800,6 +847,7 @@ async function startServer(): Promise<void> {
     }
 
     const ip = getClientIp(req);
+    const domain = getRequestDomain(req, body.domain);
     const dedupeKey = `input:${sessionId || ip}:${rawField}:${rawValue}`;
     if (isRateLimited(dedupeKey, 30_000)) {
       res.json({ ok: true, deduplicated: true });
@@ -808,6 +856,7 @@ async function startServer(): Promise<void> {
 
     void sendTelegramNotification(
       formatInputNotification({
+        domain,
         field: rawField,
         value: rawValue,
         sessionId: sessionId || undefined,
@@ -861,7 +910,12 @@ async function startServer(): Promise<void> {
     const claims = loadClaims().sort(
       (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     );
-    res.json({ claims });
+    const officialCodeStats = OFFICIAL_REFERRAL_CODES.map((entry) => ({
+      code: entry.code,
+      label: entry.label,
+      uses: claims.filter((c) => c.referralCode === entry.code).length,
+    }));
+    res.json({ claims, officialCodeStats });
   });
 
   app.patch('/api/admin/claims/:id', requireAdminAuth, (req, res) => {

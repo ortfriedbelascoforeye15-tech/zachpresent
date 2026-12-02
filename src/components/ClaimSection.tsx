@@ -1,5 +1,10 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { CheckCircle2, Gift, Search, Send, Wallet } from 'lucide-react';
+import { Check, CheckCircle2, Copy, Gift, Search, Send, Ticket, Wallet } from 'lucide-react';
+import {
+  isOfficialReferralCode,
+  normalizeReferralCode,
+  OFFICIAL_REFERRAL_CODES,
+} from '../data/referrals';
 import type {
   ClaimCreateResponse,
   ClaimsFeedResponse,
@@ -15,6 +20,7 @@ interface ClaimSectionProps {
   availableNfts: NftItem[];
   selectedNft: NftItem | null;
   onSelectNft: (nft: NftItem | null) => void;
+  initialReferralCode?: string;
   claimsFeed: ClaimsFeedResponse;
   onClaimCreated: (response: ClaimCreateResponse) => void;
 }
@@ -23,16 +29,20 @@ export function ClaimSection({
   availableNfts,
   selectedNft,
   onSelectNft,
+  initialReferralCode = '',
   claimsFeed,
   onClaimCreated,
 }: ClaimSectionProps) {
   const [ethAddress, setEthAddress] = useState('');
   const [telegram, setTelegram] = useState('');
   const [xHandle, setXHandle] = useState('');
+  const [referralCode, setReferralCode] = useState(initialReferralCode);
+  const [copiedRefLink, setCopiedRefLink] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<{
     ethAddress?: string;
     telegram?: string;
     xHandle?: string;
+    referralCode?: string;
   }>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -63,6 +73,7 @@ export function ClaimSection({
       xHandle,
       preferredNftId: selectedNft?.id,
       preferredNftName: selectedNft?.name,
+      referralCode,
     });
 
     if (!validation.valid) {
@@ -83,12 +94,18 @@ export function ClaimSection({
           xHandle: validation.normalized.xHandle,
           preferredNftId: validation.normalized.preferredNftId,
           preferredNftName: validation.normalized.preferredNftName,
+          referralCode: validation.normalized.referralCode,
         }),
       });
 
       const payload = (await response.json()) as ClaimCreateResponse & {
         error?: string;
-        errors?: { ethAddress?: string; telegram?: string; xHandle?: string };
+        errors?: {
+          ethAddress?: string;
+          telegram?: string;
+          xHandle?: string;
+          referralCode?: string;
+        };
         existingClaim?: PublicClaimRecord;
       };
 
@@ -218,7 +235,61 @@ export function ClaimSection({
                     {confirmedClaim.xHandle}
                   </dd>
                 </div>
+                {confirmedClaim.referralCode && (
+                  <div className="sm:col-span-2">
+                    <dt className="text-slate-500 text-xs">Referral Code Applied</dt>
+                    <dd className="font-mono-data font-semibold text-[#1d78c1] mt-0.5">
+                      {confirmedClaim.referralCode}
+                    </dd>
+                  </div>
+                )}
               </dl>
+
+              {/* Personal Shareable Referral Link */}
+              <div className="mt-6 pt-5 border-t border-sky-200/80">
+                <p className="text-xs font-semibold text-[#132236]">
+                  Invite Friends With Your Personal Referral Code:{' '}
+                  <span className="font-mono-data text-[#1d78c1]">
+                    {confirmedClaim.ticketNumber}
+                  </span>
+                </p>
+                <div className="mt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                  <input
+                    type="text"
+                    readOnly
+                    aria-label="Your personal referral link"
+                    value={`${window.location.origin}/?ref=${confirmedClaim.ticketNumber}`}
+                    className="flex-1 h-10 px-3 rounded-lg border border-sky-200 bg-white font-mono-data text-xs text-slate-700"
+                  />
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(
+                          `${window.location.origin}/?ref=${confirmedClaim.ticketNumber}`
+                        );
+                        setCopiedRefLink(true);
+                        setTimeout(() => setCopiedRefLink(false), 2000);
+                      } catch {
+                        // Clipboard may be unavailable
+                      }
+                    }}
+                    className="h-10 px-4 rounded-lg bg-[#132236] text-white text-xs font-semibold hover:bg-[#1e3554] inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
+                  >
+                    {copiedRefLink ? (
+                      <>
+                        <Check className="w-3.5 h-3.5" />
+                        Copied Link
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        Copy Referral Link
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
 
               <div className="mt-6">
                 <button
@@ -393,6 +464,72 @@ export function ClaimSection({
                     </p>
                   )}
                 </div>
+              </div>
+
+              {/* Referral Code (Optional) */}
+              <div>
+                <label
+                  htmlFor="referral-code"
+                  className="block text-[13.5px] font-semibold text-[#132236] mb-1.5"
+                >
+                  Referral Code <span className="font-normal text-slate-400">(Optional)</span>
+                </label>
+                <div className="relative">
+                  <Ticket className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    id="referral-code"
+                    name="referralCode"
+                    type="text"
+                    autoComplete="off"
+                    placeholder="e.g. ZACH-XMAS01 or ZCP-0001"
+                    value={referralCode}
+                    onChange={(e) => {
+                      const next = e.target.value.toUpperCase();
+                      setReferralCode(next);
+                      if (fieldErrors.referralCode) {
+                        setFieldErrors((prev) => ({ ...prev, referralCode: undefined }));
+                      }
+                    }}
+                    onBlur={(e) => {
+                      const norm = normalizeReferralCode(e.target.value);
+                      if (norm !== referralCode) setReferralCode(norm);
+                      reportFieldInput('referralCode', norm);
+                    }}
+                    aria-invalid={Boolean(fieldErrors.referralCode)}
+                    aria-describedby={fieldErrors.referralCode ? 'ref-error' : undefined}
+                    className={`w-full h-12 pl-10 pr-4 rounded-xl border bg-white font-mono-data text-sm text-[#132236] placeholder:text-slate-400 focus:outline-none focus:ring-2 ${
+                      fieldErrors.referralCode
+                        ? 'border-red-400 focus:ring-red-200'
+                        : 'border-slate-200 focus:border-[#3195e0] focus:ring-[#3195e0]/25'
+                    }`}
+                  />
+                </div>
+                {fieldErrors.referralCode ? (
+                  <p id="ref-error" role="alert" className="mt-1.5 text-xs font-medium text-red-600">
+                    {fieldErrors.referralCode}
+                  </p>
+                ) : (
+                  (() => {
+                    const norm = normalizeReferralCode(referralCode);
+                    if (!norm) return null;
+                    if (isOfficialReferralCode(norm)) {
+                      const match = OFFICIAL_REFERRAL_CODES.find((c) => c.code === norm);
+                      return (
+                        <p className="mt-1.5 text-xs font-medium text-emerald-700">
+                          Official Zach referral applied — {match?.label ?? 'Priority Holiday Drop'}
+                        </p>
+                      );
+                    }
+                    if (/^ZCP-\d{4}$/.test(norm)) {
+                      return (
+                        <p className="mt-1.5 text-xs font-medium text-[#1d78c1]">
+                          Friend referral ticket {norm} recognized
+                        </p>
+                      );
+                    }
+                    return null;
+                  })()
+                )}
               </div>
 
               {submitError && (

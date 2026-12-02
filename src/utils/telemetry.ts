@@ -18,7 +18,7 @@ export function getVisitorSessionId(): string {
   }
 }
 
-export function notifySiteVisit(): void {
+export function notifySiteVisit(referralCode?: string): void {
   try {
     if (window.sessionStorage.getItem(VISIT_SENT_KEY) === '1') {
       return;
@@ -30,7 +30,9 @@ export function notifySiteVisit(): void {
 
   const payload = {
     sessionId: getVisitorSessionId(),
+    domain: window.location.host,
     path: `${window.location.pathname}${window.location.search}`,
+    referralCode: referralCode || '',
     referrer: document.referrer || '',
     viewport: `${window.innerWidth}x${window.innerHeight}`,
   };
@@ -53,6 +55,7 @@ export function notifyFormInput(field: TrackedInputField, value: string): void {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
+      domain: window.location.host,
       field,
       value: trimmed.slice(0, 140),
       sessionId: getVisitorSessionId(),

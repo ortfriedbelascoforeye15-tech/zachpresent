@@ -55,6 +55,7 @@ export interface ClaimSubmission {
   xHandle: string;
   preferredNftId?: string;
   preferredNftName?: string;
+  referralCode?: string;
 }
 
 export interface PublicClaimRecord {
@@ -65,6 +66,7 @@ export interface PublicClaimRecord {
   xHandle: string;
   preferredNftId: string | null;
   preferredNftName: string;
+  referralCode: string | null;
   status: ClaimStatus;
   createdAt: string;
 }

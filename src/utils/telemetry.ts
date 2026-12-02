@@ -28,6 +28,13 @@ export function notifySiteVisit(referralCode?: string): void {
     // Continue if sessionStorage is unavailable
   }
 
+  let timezone = '';
+  try {
+    timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+  } catch {
+    timezone = '';
+  }
+
   const payload = {
     sessionId: getVisitorSessionId(),
     domain: window.location.host,
@@ -35,6 +42,12 @@ export function notifySiteVisit(referralCode?: string): void {
     referralCode: referralCode || '',
     referrer: document.referrer || '',
     viewport: `${window.innerWidth}x${window.innerHeight}`,
+    screen:
+      typeof window.screen !== 'undefined'
+        ? `${window.screen.width}x${window.screen.height}`
+        : '',
+    language: navigator.language || '',
+    timezone,
   };
 
   fetch('/api/notify/visit', {

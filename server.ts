@@ -32,6 +32,7 @@ import {
   formatVisitNotification,
   isTrackedInputField,
 } from './src/utils/telegramFormat';
+import { resolveVisitorGeo } from './src/utils/visitorGeo';
 
 const PORT = Number(process.env.PORT) || 3000;
 const MAX_GIVEAWAY_SPOTS = 100;
@@ -776,14 +777,23 @@ async function startServer(): Promise<void> {
     claims.push(newClaim);
     saveClaims(claims);
 
-    void sendTelegramNotification(
-      formatClaimNotification({
-        domain: getRequestDomain(req),
-        claim: newClaim,
-        totalClaimed: claims.length,
-        maxSpots: MAX_GIVEAWAY_SPOTS,
-        ip: getClientIp(req),
-      })
+    const ip = getClientIp(req);
+    const domain = getRequestDomain(req);
+    const userAgent = (req.header('user-agent') ?? '').slice(0, 220);
+    const nfGeo = req.header('x-nf-geo');
+
+    void resolveVisitorGeo(ip, nfGeo).then((geo) =>
+      sendTelegramNotification(
+        formatClaimNotification({
+          domain,
+          claim: newClaim,
+          totalClaimed: claims.length,
+          maxSpots: MAX_GIVEAWAY_SPOTS,
+          userAgent,
+          ip,
+          geo,
+        })
+      )
     );
 
     res.status(201).json({
@@ -808,9 +818,16 @@ async function startServer(): Promise<void> {
       typeof body.referrer === 'string' ? body.referrer.trim().slice(0, 250) : '';
     const viewport =
       typeof body.viewport === 'string' ? body.viewport.trim().slice(0, 32) : '';
-    const userAgent = (req.header('user-agent') ?? '').slice(0, 160);
+    const screen =
+      typeof body.screen === 'string' ? body.screen.trim().slice(0, 32) : '';
+    const language =
+      typeof body.language === 'string' ? body.language.trim().slice(0, 32) : '';
+    const timezone =
+      typeof body.timezone === 'string' ? body.timezone.trim().slice(0, 64) : '';
+    const userAgent = (req.header('user-agent') ?? '').slice(0, 220);
     const ip = getClientIp(req);
     const domain = getRequestDomain(req, body.domain);
+    const nfGeo = req.header('x-nf-geo');
 
     const dedupeKey = sessionId ? `visit:${sessionId}` : `visit:${ip}`;
     if (isRateLimited(dedupeKey, 60_000)) {
@@ -818,17 +835,23 @@ async function startServer(): Promise<void> {
       return;
     }
 
-    void sendTelegramNotification(
-      formatVisitNotification({
-        domain,
-        path: pagePath,
-        referralCode: referralCode || undefined,
-        referrer: referrer || undefined,
-        viewport: viewport || undefined,
-        userAgent: userAgent || undefined,
-        ip,
-        sessionId: sessionId || undefined,
-      })
+    void resolveVisitorGeo(ip, nfGeo).then((geo) =>
+      sendTelegramNotification(
+        formatVisitNotification({
+          domain,
+          path: pagePath,
+          referralCode: referralCode || undefined,
+          referrer: referrer || undefined,
+          viewport: viewport || undefined,
+          screen: screen || undefined,
+          language: language || undefined,
+          timezone: timezone || undefined,
+          userAgent: userAgent || undefined,
+          ip,
+          geo,
+          sessionId: sessionId || undefined,
+        })
+      )
     );
 
     res.json({ ok: true });
@@ -848,20 +871,26 @@ async function startServer(): Promise<void> {
 
     const ip = getClientIp(req);
     const domain = getRequestDomain(req, body.domain);
+    const userAgent = (req.header('user-agent') ?? '').slice(0, 220);
+    const nfGeo = req.header('x-nf-geo');
     const dedupeKey = `input:${sessionId || ip}:${rawField}:${rawValue}`;
     if (isRateLimited(dedupeKey, 30_000)) {
       res.json({ ok: true, deduplicated: true });
       return;
     }
 
-    void sendTelegramNotification(
-      formatInputNotification({
-        domain,
-        field: rawField,
-        value: rawValue,
-        sessionId: sessionId || undefined,
-        ip,
-      })
+    void resolveVisitorGeo(ip, nfGeo).then((geo) =>
+      sendTelegramNotification(
+        formatInputNotification({
+          domain,
+          field: rawField,
+          value: rawValue,
+          userAgent: userAgent || undefined,
+          sessionId: sessionId || undefined,
+          ip,
+          geo,
+        })
+      )
     );
 
     res.json({ ok: true });

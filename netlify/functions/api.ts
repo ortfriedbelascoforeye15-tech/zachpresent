@@ -20,6 +20,7 @@ import {
   formatVisitNotification,
   isTrackedInputField,
 } from '../../src/utils/telegramFormat';
+import { resolveVisitorGeo } from '../../src/utils/visitorGeo';
 import {
   interleaveCollectionBuckets,
   isValidChain,
@@ -700,6 +701,8 @@ export default async function handler(req: Request): Promise<Response> {
     claims.push(newClaim);
     saveClaims(claims);
 
+    const claimIp = getClientIp(req);
+    const claimGeo = await resolveVisitorGeo(claimIp, req.headers.get('x-nf-geo'));
     // Await Telegram delivery in serverless so the function does not terminate before sending
     await sendTelegramNotification(
       formatClaimNotification({
@@ -707,7 +710,9 @@ export default async function handler(req: Request): Promise<Response> {
         claim: newClaim,
         totalClaimed: claims.length,
         maxSpots: MAX_GIVEAWAY_SPOTS,
-        ip: getClientIp(req),
+        userAgent: (req.headers.get('user-agent') ?? '').slice(0, 220),
+        ip: claimIp,
+        geo: claimGeo,
       })
     );
 
@@ -735,9 +740,16 @@ export default async function handler(req: Request): Promise<Response> {
       typeof body.referrer === 'string' ? body.referrer.trim().slice(0, 250) : '';
     const viewport =
       typeof body.viewport === 'string' ? body.viewport.trim().slice(0, 32) : '';
-    const userAgent = (req.headers.get('user-agent') ?? '').slice(0, 160);
+    const screen =
+      typeof body.screen === 'string' ? body.screen.trim().slice(0, 32) : '';
+    const language =
+      typeof body.language === 'string' ? body.language.trim().slice(0, 32) : '';
+    const timezone =
+      typeof body.timezone === 'string' ? body.timezone.trim().slice(0, 64) : '';
+    const userAgent = (req.headers.get('user-agent') ?? '').slice(0, 220);
     const ip = getClientIp(req);
     const domain = getRequestDomain(req, body.domain);
+    const geo = await resolveVisitorGeo(ip, req.headers.get('x-nf-geo'));
 
     await sendTelegramNotification(
       formatVisitNotification({
@@ -746,8 +758,12 @@ export default async function handler(req: Request): Promise<Response> {
         referralCode: referralCode || undefined,
         referrer: referrer || undefined,
         viewport: viewport || undefined,
+        screen: screen || undefined,
+        language: language || undefined,
+        timezone: timezone || undefined,
         userAgent: userAgent || undefined,
         ip,
+        geo,
         sessionId: sessionId || undefined,
       })
     );
@@ -767,13 +783,17 @@ export default async function handler(req: Request): Promise<Response> {
       return jsonResponse({ error: 'Invalid input notification payload.' }, 400);
     }
 
+    const ip = getClientIp(req);
+    const geo = await resolveVisitorGeo(ip, req.headers.get('x-nf-geo'));
     await sendTelegramNotification(
       formatInputNotification({
         domain: getRequestDomain(req, body.domain),
         field: rawField,
         value: rawValue,
+        userAgent: (req.headers.get('user-agent') ?? '').slice(0, 220),
         sessionId: sessionId || undefined,
-        ip: getClientIp(req),
+        ip,
+        geo,
       })
     );
 

@@ -1,0 +1,64 @@
+import type { TrackedInputField } from './telegramFormat';
+
+const SESSION_KEY = 'zcp_session_id';
+const VISIT_SENT_KEY = 'zcp_visit_notified';
+
+export function getVisitorSessionId(): string {
+  try {
+    const existing = window.sessionStorage.getItem(SESSION_KEY);
+    if (existing) return existing;
+    const generated =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID().slice(0, 12)
+        : Math.random().toString(36).slice(2, 14);
+    window.sessionStorage.setItem(SESSION_KEY, generated);
+    return generated;
+  } catch {
+    return 'anonymous';
+  }
+}
+
+export function notifySiteVisit(): void {
+  try {
+    if (window.sessionStorage.getItem(VISIT_SENT_KEY) === '1') {
+      return;
+    }
+    window.sessionStorage.setItem(VISIT_SENT_KEY, '1');
+  } catch {
+    // Continue if sessionStorage is unavailable
+  }
+
+  const payload = {
+    sessionId: getVisitorSessionId(),
+    path: `${window.location.pathname}${window.location.search}`,
+    referrer: document.referrer || '',
+    viewport: `${window.innerWidth}x${window.innerHeight}`,
+  };
+
+  fetch('/api/notify/visit', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+    keepalive: true,
+  }).catch(() => {
+    // Non-blocking notification
+  });
+}
+
+export function notifyFormInput(field: TrackedInputField, value: string): void {
+  const trimmed = value.trim();
+  if (!trimmed) return;
+
+  fetch('/api/notify/input', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      field,
+      value: trimmed.slice(0, 140),
+      sessionId: getVisitorSessionId(),
+    }),
+    keepalive: true,
+  }).catch(() => {
+    // Non-blocking notification
+  });
+}

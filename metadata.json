@@ -1,1 +1,6 @@
-{"name":"Zach Christmas Present","description":"Zach\u0027s free holiday NFT giveaway. Explore featured OpenSea collectibles, inspect on-chain metadata, and claim your Christmas NFT present with your ETH address, Telegram, and X.","requestFramePermissions":[],"majorCapabilities":["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]}
+{
+  "name": "Zach Christmas Present",
+  "description": "Zach's free holiday NFT giveaway. Explore featured Ethereum collectibles, inspect on-chain traits, and claim your Christmas NFT present with your ETH address, Telegram, and X.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -152,7 +152,7 @@ export function NftMetadataModal({
               </div>
               {detailedNft.rarityRank != null && (
                 <div className="flex items-center justify-between gap-3">
-                  <dt className="text-slate-500">OpenSea Rarity Rank</dt>
+                  <dt className="text-slate-500">Rarity Rank</dt>
                   <dd className="font-mono-data text-slate-800">#{detailedNft.rarityRank}</dd>
                 </div>
               )}
@@ -190,7 +190,7 @@ export function NftMetadataModal({
                 </div>
               ) : (
                 <p className="text-[13px] text-slate-500">
-                  Standard on-chain ERC metadata verified via OpenSea.
+                  Verified on-chain Ethereum collectible.
                 </p>
               )}
             </div>
@@ -208,12 +208,12 @@ export function NftMetadataModal({
                 Pick This Present
               </button>
               <a
-                href={detailedNft.openseaUrl}
+                href={`https://etherscan.io/token/${detailedNft.contract}?a=${detailedNft.identifier}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-sm font-semibold hover:bg-slate-50 transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
               >
-                OpenSea
+                Etherscan
                 <ExternalLink className="w-4 h-4" />
               </a>
             </div>

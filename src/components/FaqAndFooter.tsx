@@ -15,8 +15,8 @@ const FAQ_ITEMS = [
     a: 'Zach uses Telegram and X to verify real people, prevent duplicate bot entries, and send you a quick message with your Etherscan transaction link once your present is sent.',
   },
   {
-    q: 'Are these real OpenSea collectibles?',
-    a: 'Yes. The Vault connects directly to OpenSea v2 API metadata on the server so you can inspect contract addresses, token IDs, and traits before picking your preferred NFT.',
+    q: 'Are these real Ethereum collectibles?',
+    a: 'Yes. Every collectible in the vault is a real Ethereum ERC-721 NFT with verifiable on-chain contract details, token IDs, and traits.',
   },
   {
     q: 'Can I submit more than one wallet address?',

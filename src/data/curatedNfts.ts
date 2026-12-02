@@ -10,27 +10,27 @@ export const COLLECTION_OPTIONS: CollectionOption[] = [
   {
     slug: 'mixed',
     label: 'Mixed Drop',
-    tagline: 'Live mix of Pudgy Penguins, Doodles, Azuki & Cool Cats via OpenSea v2 API',
+    tagline: 'Curated mix of Pudgy Penguins, Doodles, Azuki & Cool Cats ready to claim',
   },
   {
     slug: 'pudgypenguins',
     label: 'Pudgy Penguins',
-    tagline: 'Live Pudgy Penguins NFTs & traits fetched via OpenSea v2 API',
+    tagline: 'Pudgy Penguins collectibles & on-chain traits',
   },
   {
     slug: 'doodles-official',
     label: 'Doodles',
-    tagline: 'Live Doodles collectibles & metadata fetched via OpenSea v2 API',
+    tagline: 'Doodles collectibles & on-chain traits',
   },
   {
     slug: 'azuki',
     label: 'Azuki',
-    tagline: 'Live Azuki collectibles & traits fetched via OpenSea v2 API',
+    tagline: 'Azuki collectibles & on-chain traits',
   },
   {
     slug: 'cool-cats-nft',
     label: 'Cool Cats',
-    tagline: 'Live Cool Cats collectibles & metadata fetched via OpenSea v2 API',
+    tagline: 'Cool Cats collectibles & on-chain traits',
   },
 ];
 

@@ -336,7 +336,7 @@ export function HeroSection({
           style={{ padding: 'calc(5 * var(--u)) calc(12 * var(--u))' }}
           textStyle={{ fontSize: 'calc(18 * var(--u))' }}
         >
-          Real OpenSea NFTs
+          Real Ethereum NFTs
         </HighlighterLabel>
       </div>
       {/* Curling arrow up to the 4th card */}
@@ -617,7 +617,7 @@ export function HeroSection({
         >
           Drop your ETH wallet, Telegram, and X — Zach is
           <br />
-          gifting hand-picked OpenSea NFTs this Christmas.
+          gifting hand-picked Ethereum NFTs this Christmas.
         </p>
 
         {renderIslandInteractiveLayer()}
@@ -702,7 +702,7 @@ export function HeroSection({
           </HighlighterLabel>
 
           <p className="mt-3 text-white text-[14.5px] leading-[1.45] max-w-[330px] font-medium drop-shadow-[0_1px_6px_rgba(17,77,134,0.28)]">
-            Drop your ETH wallet, Telegram, and X — Zach is gifting hand-picked OpenSea NFTs this Christmas.
+            Drop your ETH wallet, Telegram, and X — Zach is gifting hand-picked Ethereum NFTs this Christmas.
           </p>
         </div>
 

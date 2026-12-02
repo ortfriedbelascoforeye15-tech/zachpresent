@@ -28,9 +28,6 @@ export default function App() {
     useState<CollectionSlug>('mixed');
   const [activeAccount, setActiveAccount] = useState<string | null>(null);
   const [nfts, setNfts] = useState<NftItem[]>(CURATED_NFTS);
-  const [nftSource, setNftSource] = useState<'opensea' | 'curated'>('curated');
-  const [apiKeyConfigured, setApiKeyConfigured] = useState(false);
-  const [nftNotice, setNftNotice] = useState<string | undefined>(undefined);
   const [nftsLoading, setNftsLoading] = useState(false);
   const [nftsError, setNftsError] = useState<string | null>(null);
 
@@ -66,13 +63,10 @@ export default function App() {
         const res = await fetch(`/api/nfts?${query}`);
         if (!res.ok) {
           const errPayload = (await res.json().catch(() => ({}))) as { error?: string };
-          throw new Error(errPayload.error ?? 'Could not fetch OpenSea metadata.');
+          throw new Error(errPayload.error ?? 'Could not load collectibles right now.');
         }
         const data = (await res.json()) as NftsApiResponse;
         setNfts(data.nfts);
-        setNftSource(data.source);
-        setApiKeyConfigured(Boolean(data.apiKeyConfigured));
-        setNftNotice(data.notice);
         if (data.nfts.length > 0) {
           setSelectedNftForClaim((prev) =>
             prev && data.nfts.some((item) => item.id === prev.id) ? prev : data.nfts[0]
@@ -82,10 +76,9 @@ export default function App() {
         const msg =
           err instanceof Error
             ? err.message
-            : 'Unable to reach the OpenSea metadata proxy. Showing fallback NFTs.';
+            : 'Could not refresh collectibles right now.';
         setNftsError(msg);
         setNfts(CURATED_NFTS);
-        setNftSource('curated');
       } finally {
         setNftsLoading(false);
       }
@@ -179,9 +172,6 @@ export default function App() {
           onSelectCollection={handleSelectCollection}
           onLoadCustomSource={handleLoadCustomSource}
           nfts={nfts}
-          source={nftSource}
-          apiKeyConfigured={apiKeyConfigured}
-          notice={nftNotice}
           loading={nftsLoading}
           error={nftsError}
           selectedNftId={selectedNftForClaim?.id ?? null}

@@ -619,7 +619,7 @@ export function ClaimSection({
               <li className="pb-4 border-b border-slate-100">
                 <div className="font-semibold text-[#132236]">01. Browse &amp; Pick a Present</div>
                 <p className="mt-1 leading-relaxed">
-                  Explore Zach&apos;s Holiday Vault or OpenSea collections above and inspect traits
+                  Explore Zach&apos;s Holiday Vault collections above and inspect traits
                   to pick your favorite collectible.
                 </p>
               </li>

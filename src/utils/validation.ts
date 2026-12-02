@@ -226,7 +226,7 @@ export function normalizeOpenSeaNft(
     description:
       typeof raw.description === 'string' && raw.description.trim().length > 0
         ? raw.description.trim()
-        : `Verified Ethereum collectible from ${collectionLabel}, showcased via OpenSea for Zach's Christmas Present giveaway.`,
+        : `Verified Ethereum collectible from ${collectionLabel}, featured in Zach's Christmas Present giveaway.`,
     imageUrl,
     fallbackImageUrl,
     contract,

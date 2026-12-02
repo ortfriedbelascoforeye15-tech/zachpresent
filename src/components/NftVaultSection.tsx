@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { ExternalLink, Layers, RefreshCw, Search } from 'lucide-react';
+import { Layers, RefreshCw, Search } from 'lucide-react';
 import { COLLECTION_OPTIONS } from '../data/curatedNfts';
 import type { CollectionSlug, NftItem } from '../types/giveaway';
 import { isValidCollectionSlug, validateEthAddress } from '../utils/validation';
@@ -11,9 +11,6 @@ interface NftVaultSectionProps {
   onSelectCollection: (slug: CollectionSlug) => void;
   onLoadCustomSource: (params: { collection?: string; account?: string }) => void;
   nfts: NftItem[];
-  source: 'opensea' | 'curated';
-  apiKeyConfigured: boolean;
-  notice?: string;
   loading: boolean;
   error: string | null;
   selectedNftId: string | null;
@@ -28,9 +25,6 @@ export function NftVaultSection({
   onSelectCollection,
   onLoadCustomSource,
   nfts,
-  source,
-  apiKeyConfigured,
-  notice,
   loading,
   error,
   selectedNftId,
@@ -48,7 +42,7 @@ export function NftVaultSection({
     e.preventDefault();
     const trimmed = customQuery.trim();
     if (!trimmed) {
-      setQueryError('Enter an OpenSea collection slug (e.g. boredapeyachtclub) or a 0x wallet address.');
+      setQueryError('Enter a collection slug (e.g. boredapeyachtclub) or a 0x wallet address.');
       return;
     }
     if (trimmed.startsWith('0x')) {
@@ -88,28 +82,28 @@ export function NftVaultSection({
                 style={{ padding: '4px 12px' }}
                 textStyle={{ fontSize: '13px' }}
               >
-                OpenSea Live NFT Vault
+                Holiday NFT Vault
               </HighlighterLabel>
             </div>
             <h2
               id="vault-heading"
               className="font-display-serif text-[34px] sm:text-[44px] leading-[1.1] text-[#132236] text-balance"
             >
-              Inspect the Christmas NFTs &amp; OpenSea Metadata
+              Explore the Christmas NFTs &amp; Traits
             </h2>
             <p className="mt-3 text-[15px] sm:text-[16px] leading-relaxed text-slate-600">
               {activeAccount
-                ? `Showing OpenSea NFTs held in ${activeAccount.slice(0, 6)}...${activeAccount.slice(-4)} — also featured on the hero island above.`
+                ? `Showing collectibles held in ${activeAccount.slice(0, 6)}...${activeAccount.slice(-4)}.`
                 : currentOption?.tagline ??
-                  `Live NFTs & metadata from OpenSea collection "${activeCollection}" — synced directly to the hero island cards.`}
+                  `Collectibles and on-chain traits from "${activeCollection}".`}
             </p>
           </div>
 
-          {/* Interactive OpenSea Collection Filter Bar */}
+          {/* Interactive Collection Filter Bar */}
           <div className="flex flex-col items-start lg:items-end gap-3 shrink-0">
             <div
               role="tablist"
-              aria-label="OpenSea NFT collection filter"
+              aria-label="NFT collection filter"
               className="flex flex-wrap items-center gap-1 p-1.5 bg-slate-100 rounded-xl"
             >
               {COLLECTION_OPTIONS.map((option) => {
@@ -136,22 +130,22 @@ export function NftVaultSection({
               })}
             </div>
 
-            {/* Custom OpenSea Slug or Zach's Wallet Loader */}
+            {/* Custom Collection or Wallet Lookup */}
             <form onSubmit={handleCustomSubmit} className="flex items-center gap-2 w-full sm:w-auto">
-              <label htmlFor="opensea-custom-query" className="sr-only">
-                OpenSea collection slug or Ethereum wallet address
+              <label htmlFor="collection-custom-query" className="sr-only">
+                Collection slug or Ethereum wallet address
               </label>
-              <div className="relative flex-1 sm:w-[290px]">
+              <div className="relative flex-1 sm:w-[270px]">
                 <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
-                  id="opensea-custom-query"
+                  id="collection-custom-query"
                   type="text"
                   value={customQuery}
                   onChange={(e) => {
                     setCustomQuery(e.target.value);
                     if (queryError) setQueryError(null);
                   }}
-                  placeholder="OpenSea slug or Zach's 0x wallet..."
+                  placeholder="Collection slug or 0x wallet..."
                   className="w-full h-9 pl-8 pr-3 rounded-lg border border-slate-200 bg-white text-xs text-[#132236] placeholder:text-slate-400 focus:outline-none focus:border-[#3195e0]"
                 />
               </div>
@@ -170,37 +164,16 @@ export function NftVaultSection({
           </div>
         </div>
 
-        {/* Source & Notice Strip */}
+        {/* Clean Count & Refresh Strip */}
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 text-[13px] text-slate-500">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-semibold text-slate-700">
-              {source === 'opensea' ? 'Live OpenSea v2 API' : 'OpenSea Fallback Preview'}
-            </span>
-            <span aria-hidden="true">·</span>
-            <span className="font-mono-data">{nfts.length} NFTs synced to hero &amp; vault</span>
-            {!apiKeyConfigured && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span className="text-slate-600">
-                  Set <span className="font-mono-data font-medium">OPENSEA_API_KEY</span> in
-                  Settings → Secrets to stream live OpenSea artwork
-                </span>
-              </>
-            )}
-            {apiKeyConfigured && notice && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span className="text-slate-500">{notice}</span>
-              </>
-            )}
-          </div>
+          <span className="font-mono-data">{nfts.length} collectibles in this drop</span>
           <button
             type="button"
             onClick={onRetry}
             className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#1d78c1] hover:text-[#135c98] cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-            Refresh Metadata
+            Refresh
           </button>
         </div>
 
@@ -261,7 +234,7 @@ export function NftVaultSection({
                   <button
                     type="button"
                     onClick={() => onInspectNft(nft)}
-                    aria-label={`View full metadata for ${nft.name}`}
+                    aria-label={`View details for ${nft.name}`}
                     className="relative aspect-square w-full overflow-hidden bg-sky-50 block cursor-pointer p-0 border-0 text-left"
                   >
                     {imgFailed ? (
@@ -310,13 +283,13 @@ export function NftVaultSection({
                           <span>
                             {nft.traits.length > 0
                               ? `${nft.traits.length} traits`
-                              : 'On-chain metadata'}
+                              : 'On-chain NFT'}
                           </span>
                         </>
                       )}
                     </div>
 
-                    {/* Top 2 metadata traits preview */}
+                    {/* Top 2 traits preview */}
                     <div className="mt-3 pt-3 border-t border-slate-100 text-[12.5px] text-slate-600 space-y-1 flex-1">
                       {nft.traits.slice(0, 2).map((trait) => (
                         <div
@@ -345,7 +318,7 @@ export function NftVaultSection({
                         onClick={() => onInspectNft(nft)}
                         className="flex-1 px-3 py-2 rounded-lg border border-slate-200 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap cursor-pointer"
                       >
-                        Metadata
+                        Details
                       </button>
                       <button
                         type="button"
@@ -365,18 +338,6 @@ export function NftVaultSection({
             })}
           </div>
         )}
-
-        <div className="mt-8 flex justify-end">
-          <a
-            href="https://opensea.io"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 text-[13px] font-medium text-slate-500 hover:text-[#132236]"
-          >
-            Images &amp; traits fetched via OpenSea v2 API
-            <ExternalLink className="w-3.5 h-3.5" />
-          </a>
-        </div>
       </div>
     </section>
   );

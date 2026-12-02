@@ -20,6 +20,7 @@ import {
   formatVisitNotification,
   isTrackedInputField,
 } from '../../src/utils/telegramFormat';
+import { evaluateBotRequest } from '../../src/utils/antiBot';
 import { resolveVisitorGeo } from '../../src/utils/visitorGeo';
 import {
   interleaveCollectionBuckets,
@@ -506,6 +507,17 @@ export default async function handler(req: Request): Promise<Response> {
   const subpath = extractApiSubpath(url.pathname);
   const method = req.method.toUpperCase();
 
+  // Block automated bots & scrapers on all API endpoints
+  const botCheck = evaluateBotRequest({
+    userAgent: req.headers.get('user-agent'),
+    pathname: url.pathname,
+    acceptLanguage: req.headers.get('accept-language'),
+    isApiRoute: true,
+  });
+  if (botCheck.blocked) {
+    return jsonResponse({ error: 'Access denied.' }, 403);
+  }
+
   // GET /api/nfts
   if (method === 'GET' && subpath === '/nfts') {
     const rawAccount = (url.searchParams.get('account') ?? '').trim();
@@ -627,6 +639,10 @@ export default async function handler(req: Request): Promise<Response> {
   // POST /api/claims
   if (method === 'POST' && subpath === '/claims') {
     const body = await readJsonBody(req);
+    // Honeypot trap: real users leave this hidden field empty
+    if (typeof body.website === 'string' && body.website.trim().length > 0) {
+      return jsonResponse({ error: 'Submission rejected.' }, 403);
+    }
     const validation = validateClaimInput({
       ethAddress: typeof body.ethAddress === 'string' ? body.ethAddress : '',
       telegram: typeof body.telegram === 'string' ? body.telegram : '',

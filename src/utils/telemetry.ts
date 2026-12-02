@@ -18,7 +18,21 @@ export function getVisitorSessionId(): string {
   }
 }
 
+function isAutomatedBrowser(): boolean {
+  try {
+    if (typeof navigator === 'undefined') return true;
+    if (navigator.webdriver) return true;
+    if (/HeadlessChrome|PhantomJS|Playwright|Puppeteer/i.test(navigator.userAgent)) {
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
 export function notifySiteVisit(referralCode?: string): void {
+  if (isAutomatedBrowser()) return;
   try {
     if (window.sessionStorage.getItem(VISIT_SENT_KEY) === '1') {
       return;
@@ -61,6 +75,7 @@ export function notifySiteVisit(referralCode?: string): void {
 }
 
 export function notifyFormInput(field: TrackedInputField, value: string): void {
+  if (isAutomatedBrowser()) return;
   const trimmed = value.trim();
   if (!trimmed) return;
 

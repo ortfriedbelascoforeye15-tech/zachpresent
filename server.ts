@@ -32,6 +32,7 @@ import {
   formatVisitNotification,
   isTrackedInputField,
 } from './src/utils/telegramFormat';
+import { evaluateBotRequest } from './src/utils/antiBot';
 import { resolveVisitorGeo } from './src/utils/visitorGeo';
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -552,6 +553,21 @@ async function startServer(): Promise<void> {
   app.disable('x-powered-by');
   app.use(express.json({ limit: '32kb' }));
 
+  // Anti-bot & anti-scraper middleware (allows social link-preview bots on non-API routes)
+  app.use((req, res, next) => {
+    const botCheck = evaluateBotRequest({
+      userAgent: req.header('user-agent'),
+      pathname: req.path,
+      acceptLanguage: req.header('accept-language'),
+      isApiRoute: req.path.startsWith('/api'),
+    });
+    if (botCheck.blocked) {
+      res.status(403).send('Access denied.');
+      return;
+    }
+    next();
+  });
+
   // --- API Routes ---
 
   app.get('/api/nfts', async (req, res) => {
@@ -704,6 +720,10 @@ async function startServer(): Promise<void> {
 
   app.post('/api/claims', (req, res) => {
     const body = req.body as Record<string, unknown>;
+    if (typeof body?.website === 'string' && body.website.trim().length > 0) {
+      res.status(403).json({ error: 'Submission rejected.' });
+      return;
+    }
     const validation = validateClaimInput({
       ethAddress: typeof body?.ethAddress === 'string' ? body.ethAddress : '',
       telegram: typeof body?.telegram === 'string' ? body.telegram : '',

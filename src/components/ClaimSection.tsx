@@ -37,6 +37,7 @@ export function ClaimSection({
   const [telegram, setTelegram] = useState('');
   const [xHandle, setXHandle] = useState('');
   const [referralCode, setReferralCode] = useState(initialReferralCode);
+  const [honeypot, setHoneypot] = useState('');
   const [copiedRefLink, setCopiedRefLink] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<{
     ethAddress?: string;
@@ -95,6 +96,7 @@ export function ClaimSection({
           preferredNftId: validation.normalized.preferredNftId,
           preferredNftName: validation.normalized.preferredNftName,
           referralCode: validation.normalized.referralCode,
+          website: honeypot,
         }),
       });
 
@@ -307,6 +309,19 @@ export function ClaimSection({
               noValidate
               className="mt-8 rounded-2xl border border-slate-200 bg-[#fbfdff] p-6 sm:p-8 space-y-5"
             >
+              {/* Hidden honeypot field to catch automated form-filling bots */}
+              <div className="hidden" aria-hidden="true">
+                <label htmlFor="website-field">Website</label>
+                <input
+                  id="website-field"
+                  name="website"
+                  type="text"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={honeypot}
+                  onChange={(e) => setHoneypot(e.target.value)}
+                />
+              </div>
               {/* Preferred NFT Selector */}
               <div>
                 <label
